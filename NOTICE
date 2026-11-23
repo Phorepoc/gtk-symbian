@@ -1,5 +1,5 @@
 gtk-symbian: GTK+ 2.24 with Cairo, Pango, GdkPixbuf and ATK, drawing straight into the window server: the toolkit under the Hildon UI.
-Copyright The Phorepoc Authors (see AUTHORS). Our files (os/src, recipes, overlay, registry) are BSD-2-Clause (LICENSE).
+Copyright The Phorepoc Authors (see AUTHORS). Phorepoc's files (os/src, recipes, overlay, registry) are BSD-2-Clause (LICENSE).
 
 Libraries built here, each in its own replaceable DLL, downloaded and never copied into this repository (recipes/pins.sh); licence texts are in LICENSES/:
   - GTK+ 2.24.33, ATK, Pango, GdkPixbuf: LGPL-2.1-or-later (LICENSES/gtk-COPYING.txt)
