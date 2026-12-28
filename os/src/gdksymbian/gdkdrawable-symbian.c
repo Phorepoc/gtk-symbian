@@ -127,7 +127,7 @@ occluders (GdkDrawableImplSymbian *impl)
   if (!impl->wrapper || !GDK_IS_WINDOW (impl->wrapper) || GDK_WINDOW_OBJECT (impl->wrapper)->window_type == GDK_WINDOW_ROOT || impl->argb) return NULL;      /* an ARGB window draws into its own surface: nothing covers it there */
   self.x = impl->abs_x; self.y = impl->abs_y; self.width = impl->width; self.height = impl->height;
   /* a window whose native toplevel is hidden has no pixels on the screen, as with a window server. GDK still processes an expose queued before the hide (a closed picker's
-     rows, redrawn for the selection change), and that drawing landed in the shared bitmap and stayed there (hildon-port.md 7.114). The backend's own mapped flag of the
+     rows, redrawn for the selection change), and that drawing landed in the shared bitmap and stayed there. The backend's own mapped flag of the
      native toplevel decides (the core's viewable flag is still set at that point); the whole rectangle then counts as covered. */
   { GdkWindowObject *t = GDK_WINDOW_OBJECT (impl->wrapper);
     while (t->parent && GDK_WINDOW_TYPE (t->parent) != GDK_WINDOW_ROOT) t = t->parent;
@@ -377,7 +377,7 @@ gdk_drawable_impl_symbian_draw_drawable_with_src (GdkDrawable *d, GdkGC *gc, Gdk
   if (!(cr = begin (impl, gc))) { cairo_surface_destroy (ss); return; }
   /* A copy inside one window's pixels (gdk_window_scroll / move_region: every pannable-area and tree-view scroll copies the window onto itself, source = the
      destination's own surface, or a window sharing its bitmap) overlaps, and pixman's result for an overlapping self-composite is undefined: scrolled content
-     came out smeared or missing (hildon-port.md 7.111). Such a source is first copied into a temporary surface of the rectangle. */
+     came out smeared or missing. Such a source is first copied into a temporary surface of the rectangle. */
   if (cairo_surface_get_content (ss) != CAIRO_CONTENT_ALPHA && width > 0 && height > 0
       && (src == d || GDK_IS_WINDOW (src) || ss == cairo_get_target (cr)
           || (cairo_surface_get_type (ss) == CAIRO_SURFACE_TYPE_IMAGE && cairo_surface_get_type (cairo_get_target (cr)) == CAIRO_SURFACE_TYPE_IMAGE
@@ -401,7 +401,7 @@ gdk_drawable_impl_symbian_draw_drawable_with_src (GdkDrawable *d, GdkGC *gc, Gdk
     if (!gc) cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
     /* GDK_COPY copies pixels, alpha included (XCopyArea with GXcopy on a 32-bit visual replaces them). Into a window with per-pixel alpha, OVER blended
        the copy onto what the window's surface already held: every re-expose of a translucent window (the double-buffer pixmap copied back at the end
-       of the paint) darkened it again (hildon-port.md 7.118/7.119). Opaque destinations are unchanged. */
+       of the paint) darkened it again. Opaque destinations are unchanged. */
     else if (impl->argb) { GdkGCValues v; gdk_gc_get_values (gc, &v); if (v.function == GDK_COPY) cairo_set_operator (cr, CAIRO_OPERATOR_SOURCE);
       { static int trace = -1; if (trace < 0) trace = g_getenv ("PHEGDK_TRACE_PRESENT") != NULL;
         if (trace) { gchar *m = g_strdup_printf ("[phegdk] copy into an ARGB window %p: %d,%d %dx%d, function %d", (void *) impl->wrapper, xdest, ydest, width, height, (int) v.function); phe_log (m); g_free (m); } } }

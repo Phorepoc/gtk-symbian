@@ -148,6 +148,7 @@ gdk_window_set_title (GdkWindow *window, const gchar *title)
   g_return_if_fail (GDK_IS_WINDOW (window)); g_return_if_fail (title != NULL);
   if (GDK_WINDOW_DESTROYED (window)) return;
   g_free (WI (window)->title); WI (window)->title = g_strdup (title);
+  if (WI (window)->mapped && _gdk_symbian_has_frame (window)) _gdk_symbian_present_screen (0, 0, gdk_screen_get_width (_gdk_screen), gdk_screen_get_height (_gdk_screen));
   set_text_property (window, "_NET_WM_NAME", title);
   if (!WI (window)->icon_name) set_text_property (window, "_NET_WM_ICON_NAME", title);
 }

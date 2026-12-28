@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phepixbuf.mmp -- OURS: gdk-pixbuf 2.36.12 (LGPL 2+) with the PNG loader built in as its own replaceable DLL, app-private under a new name. Code = prebuilt archive (recipes/*.sh + package_x32.sh); exports = phepixbuf.def (gen_defs.py).
+// phepixbuf.mmp -- gdk-pixbuf 2.36.12 (LGPL 2+) with the PNG loader built in as its own replaceable DLL, app-private under a new name. Code = prebuilt archive (recipes/*.sh + package_x32.sh); exports = phepixbuf.def (gen_defs.py).
 TARGET			phepixbuf.dll
 TARGETTYPE		dll
 UID				0x1000008d 0xE701577F

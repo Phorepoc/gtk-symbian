@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phegtkwin.cpp -- the GTK 2.24.33 demo application: a real GtkWindow with widgets on phegtk.dll over the Symbian GDK backend (hildon-port.md 7.17)
+// phegtkwin.cpp -- the GTK 2.24.33 demo application: a real GtkWindow with widgets on phegtk.dll over the Symbian GDK backend
 // All of the work is in phegtkwin_demo.c, built from the public GTK API.
 #include <e32std.h>
 #include <e32base.h>

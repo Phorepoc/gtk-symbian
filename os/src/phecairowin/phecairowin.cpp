@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phecairowin.cpp -- cairo into a WSERV window (step 2 of docs/phorepoc/hildon-port.md, the visible end of it). A cairo RGB24 image surface is created over the
+// phecairowin.cpp -- cairo into a WSERV window. A cairo RGB24 image surface is created over the
 // pixel memory of a CFbsBitmap (EColor16MU = 0x00RRGGBB, the same layout), cairo draws, the bitmap is BitBlt'ed into a full-screen RWindow by the normal window gc.
 // WSERV skeleton as phedynres (core/os/src/phedynres).
 #include <e32std.h>

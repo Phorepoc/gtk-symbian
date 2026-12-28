@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phecairowin.mmp -- OURS: the first Hildon-stack picture on screen: cairo (phecairo.dll) draws into a CFbsBitmap's memory, the bitmap is blitted
+// phecairowin.mmp -- cairo (phecairo.dll) draws into a CFbsBitmap's memory, the bitmap is blitted
 // into a full-screen WSERV window. A neutral demo (gradient, shapes, text in a ROM font through FreeType), NOT a theme.
 TARGET			phecairowin.exe
 TARGETTYPE		exe

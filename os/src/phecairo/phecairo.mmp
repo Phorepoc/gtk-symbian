@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phecairo.mmp -- OURS: cairo 1.16.0 (LGPL 2.1 or MPL 1.1) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive libphecairo.a
+// phecairo.mmp -- cairo 1.16.0 (LGPL 2.1 or MPL 1.1) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive libphecairo.a
 // (recipes/build_cairo_x32.sh + package_x32.sh); exports = phecairo.def (gen_defs.py).
 TARGET			phecairo.dll
 TARGETTYPE		dll

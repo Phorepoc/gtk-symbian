@@ -32,12 +32,12 @@ GDKPIXBUF_VER=2.36.12
 GDKPIXBUF_SHA256=fff85cf48223ab60e3c3c8318e2087131b590fd6f1737e42cb3759a3b427a334
 GDKPIXBUF_URL=https://download.gnome.org/sources/gdk-pixbuf/2.36/gdk-pixbuf-$GDKPIXBUF_VER.tar.xz
 GTK_VER=2.24.33
-GTK_SHA256=ac2ac757f5942d318a311a54b0c80b5ef295f299c2a73c632f6bfb1ff49cc6da   # = download.gnome.org gtk+-2.24.33.sha256sum (verified 2026-11-07); LGPL 2.1+
+GTK_SHA256=ac2ac757f5942d318a311a54b0c80b5ef295f299c2a73c632f6bfb1ff49cc6da   # = download.gnome.org gtk+-2.24.33.sha256sum; LGPL 2.1+
 GTK_URL=https://download.gnome.org/sources/gtk+/2.24/gtk+-$GTK_VER.tar.xz
 ATK_VER=2.38.0
-ATK_SHA256=ac4de2a4ef4bd5665052952fe169657e65e895c5057dffb3c2a810f6191a0c36   # = download.gnome.org atk-2.38.0.sha256sum; SHA512 dffd0a08...2c77 = Gentoo Manifest (verified 2026-11-07); LGPL 2+; GTK 2.24 needs atk >= 2.10
+ATK_SHA256=ac4de2a4ef4bd5665052952fe169657e65e895c5057dffb3c2a810f6191a0c36   # = download.gnome.org atk-2.38.0.sha256sum; SHA512 dffd0a08...2c77 = Gentoo Manifest; LGPL 2+; GTK 2.24 needs atk >= 2.10
 ATK_URL=https://download.gnome.org/sources/atk/2.38/atk-$ATK_VER.tar.xz
-# Verification record (2026-11-07), each against a source other than this file:
+# The checksums were compared with a source other than this file:
 #  glib, pango, gdk-pixbuf: download.gnome.org .sha256sum files.  pixman: cairographics.org .sha512 (file matches).  cairo: cairographics.org .sha1 + Fedora sources sha512.
 #  freetype, expat: upstream GPG signatures verify (Werner Lemberg, Sebastian Pipping).  libffi, libpng: Arch packaging sha256.  fontconfig: Fedora f38-f40 `sources` sha512.
 #  zlib: Arch packaging sha512 for the .tar.xz (so the pin is the .tar.xz, not the .tar.gz).  harfbuzz 15.1.0: GitHub release asset digest (real release, 04 Nov).

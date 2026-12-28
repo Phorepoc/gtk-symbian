@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phepixman.mmp -- OURS: pixman 0.42.2 (MIT) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive libphepixman.a
+// phepixman.mmp -- pixman 0.42.2 (MIT) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive libphepixman.a
 // (recipes/build_pixman_x32.sh + package_x32.sh); exports = phepixman.def (gen_defs.py).
 TARGET			phepixman.dll
 TARGETTYPE		dll

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright The Phorepoc Authors
 # SPDX-License-Identifier: BSD-2-Clause
-# build_pixman_x32.sh -- IN phorepoc-x86 (volume at /wk, repo :ro at /repo, this repo at /h): pixman 0.42.2 (MIT) for x32 over Open C.
+# build_pixman_x32.sh -- in the build container: pixman 0.42.2 (MIT) for x32 over Open C.
 # 1) native configure (host) with every SIMD/asm backend off -> config.h, pixman-version.h, the object list; 2) gen_config.py filters config.h by Open C's
 # exports (+ SIZEOF_LONG 4); no TLS (an E32 image has no ELF TLS): PIXMAN_NO_TLS -> pthread keys; 3) every object with pp-gcc -> /wk/out/libphepixman.a.
 set -eu
@@ -14,7 +14,7 @@ rm -rf pixman-nat pixman-x32; mkdir -p pixman-nat && cd pixman-nat
   --disable-timers --disable-gtk --disable-libpng > cfg.log 2>&1
 cd /wk; cp -a pixman-nat pixman-x32; grep -rIl '/wk/pixman-nat' pixman-x32 --include=Makefile --include=libtool --include=config.status 2>/dev/null | xargs -r sed -i 's|/wk/pixman-nat|/wk/pixman-x32|g'
 cd /wk/pixman-x32
-python3 /h/recipes/gen_config.py config.h - /wk/libc_syms.txt "${STDAPIS:-/repo/.epoc32/include/stdapis}" /wk/pixman-cfg | cut -c1-200
+python3 /h/recipes/gen_config.py config.h - /wk/libc_syms.txt "${STDAPIS:?}" /wk/pixman-cfg | cut -c1-200
 cp /wk/pixman-cfg/config.h config.h
 printf '\n#ifndef PIXMAN_NO_TLS\n#define PIXMAN_NO_TLS 1\n#endif\n#undef TLS\n#define TLS\n' >> config.h
 touch config.status; find . -name Makefile -exec touch {} +; sleep 1; touch config.h stamp-h1

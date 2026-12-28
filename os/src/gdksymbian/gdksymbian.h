@@ -15,7 +15,8 @@
 G_BEGIN_DECLS
 
 /* ---- the C ABI of the WSERV thread (phegdkwin.cpp) ---- */
-enum { PHE_EV_NONE = 0, PHE_EV_KEY = 1, PHE_EV_POINTER = 2, PHE_EV_REDRAW = 3 };
+enum { PHE_EV_NONE = 0, PHE_EV_KEY = 1, PHE_EV_POINTER = 2, PHE_EV_REDRAW = 3, PHE_EV_ACTION = 4 };
+enum { PHE_ACT_CLOSE = 1, PHE_ACT_RESIZE = 6, PHE_ACT_PING = 7 };      /* PHE_EV_ACTION: code (phewinreg.h TPheWinAction), w, h */
 typedef struct { int type; int x, y, w, h; int code, scancode, ptype; } PheWsEvent;
 int  phe_ws_init (unsigned char **pixels, int *width, int *height, int *stride);
 int  phe_ws_poll (PheWsEvent *ev);
@@ -24,6 +25,8 @@ int  phe_ws_wake_fd (void);
 void phe_ws_present (int x, int y, int w, int h);
 void phe_ws_sync (void);                       /* returns when every queued BitBlt has been executed by the WSERV thread */
 void phe_ws_beep (void);
+void phe_ws_window (const char *title, int width, int height);     /* for a window manager: the program's window (0 x 0 = none shown) */
+void phe_ws_pong (void);
 void phe_log (const char *msg);
 
 /* ---- classes ---- */
@@ -83,7 +86,7 @@ void _gdk_symbian_pointer_warp (GdkDisplay *display, gint x, gint y);
 GdkWindow *_gdk_symbian_focus_window (void);                 /* the toplevel that holds the keyboard focus, or NULL */
 void _gdk_symbian_inject_key (GdkWindow *window, guint keyval, guint state, gboolean press);                       /* gdk_test_simulate_key */
 void _gdk_symbian_inject_button (GdkWindow *window, gint x, gint y, guint button, guint state, gboolean press);   /* gdk_test_simulate_button */                      /* gdkdrawable-symbian.c: wraps the window class's ref_cairo_surface so direct cairo drawing is presented */
-void _gdk_symbian_screen_resized (GdkScreen *screen, int width, int height);
+void _gdk_symbian_screen_resized (GdkScreen *screen, int width, int height);  /* gdkdisplay-symbian.c: another size for the display; the toplevels that fill it follow */
 
 
 /* ---- drawables: every drawable of this backend is a cairo surface. A window is a rectangle of the display's bitmap surface (abs_x/abs_y), a pixmap owns its own surface ---- */
@@ -103,6 +106,10 @@ typedef struct _GdkDrawableImplSymbian {
 } GdkDrawableImplSymbian;
 #define SURF_X(i) ((i)->argb ? 0 : (i)->abs_x)      /* the origin of a window inside its surface (the display bitmap, or its own ARGB surface) */
 #define SURF_Y(i) ((i)->argb ? 0 : (i)->abs_y)
+typedef void (*GdkSymbianFrameDraw) (cairo_t *cr, gint width, gint height, const gchar *title);
+void gdk_symbian_set_dialog_frame (gint title_height, GdkSymbianFrameDraw draw);      /* exported: the title bar of the program's dialogs (gdkwindow-symbian.c) */
+gboolean _gdk_symbian_has_frame (GdkWindow *window);
+void _gdk_symbian_frame_rect (GdkWindow *window, GdkRectangle *r);
 void _gdk_symbian_present_screen (gint x, gint y, gint w, gint h);   /* a screen rectangle: back buffer -> front, ARGB windows composited over it, then the WSERV thread */
 typedef struct { GdkDrawableClass parent_class; } GdkDrawableImplSymbianClass;
 GType gdk_drawable_impl_symbian_get_type (void);

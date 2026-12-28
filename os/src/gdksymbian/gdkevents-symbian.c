@@ -338,13 +338,32 @@ update_entered (GdkDisplay *display, GdkWindow *win, gint wx, gint wy, gint xr, 
   if (win && win != _gdk_parent_root) { entered_win = win; g_object_weak_ref (G_OBJECT (win), entered_gone, NULL); queue_crossing (display, GDK_ENTER_NOTIFY, win, wx, wy, xr, yr); }
 }
 
+/* a tap beside a modal dialog with a frame closes it (its delete event), as Hildon's window manager does: many of its dialogs have no button for that */
+static GdkWindow *
+beside_dialog (gint x, gint y)
+{
+  GList *l = g_list_last (_gdk_symbian_toplevel_stack ()); GdkWindowImplSymbian *wi; GdkRectangle f;
+  if (!l) return NULL;
+  wi = (GdkWindowImplSymbian *) GDK_WINDOW_OBJECT (l->data)->impl;
+  if (!wi->mapped || !wi->modal || !_gdk_symbian_has_frame (l->data)) return NULL;
+  _gdk_symbian_frame_rect (l->data, &f);
+  return x >= f.x && y >= f.y && x < f.x + f.width && y < f.y + f.height ? NULL : l->data;
+}
+
 static void
 translate_pointer_inner (GdkDisplay *display, const PheWsEvent *e)
 {
+  static GdkWindow *beside;                                                     /* compared only, never followed */
   GdkDisplaySymbian *d = GDK_DISPLAY_SYMBIAN (display); GdkWindow *win; gint wx = 0, wy = 0; GdkEvent *ev; guint before = d->pointer_state;
   d->pointer_x = e->x; d->pointer_y = e->y;
   win = _gdk_windowing_window_at_pointer (display, &wx, &wy, NULL, TRUE);
   update_entered (display, win, wx, wy, e->x, e->y);
+  if (e->ptype == 0) beside = beside_dialog (e->x, e->y);
+  else if (e->ptype == 1 && beside) {
+    GdkWindow *now = beside_dialog (e->x, e->y);
+    if (now == beside) { ev = gdk_event_new (GDK_DELETE); ev->any.window = g_object_ref (now); ev->any.send_event = FALSE; queue_event (display, ev); }
+    beside = NULL;
+  }
   switch (e->ptype) {
     case 0: /* EButton1Down */
       ev = gdk_event_new (GDK_BUTTON_PRESS);
@@ -368,16 +387,56 @@ translate_pointer_inner (GdkDisplay *display, const PheWsEvent *e)
   if (ev->type == GDK_BUTTON_PRESS) _gdk_event_button_generate (display, ev);     /* double and triple clicks */
 }
 
+/* ---- the program's window for a window manager (phe_ws_window) ---- */
+static GdkWindow *
+main_toplevel (void)               /* the topmost window that is an application's own: no dialog, menu or tooltip */
+{
+  GList *s; GdkWindow *any = NULL;
+  for (s = g_list_last (_gdk_symbian_toplevel_stack ()); s; s = s->prev) {
+    GdkWindowImplSymbian *wi = (GdkWindowImplSymbian *) GDK_WINDOW_OBJECT (s->data)->impl;
+    if (wi->override_redirect || GDK_WINDOW_OBJECT (s->data)->window_type == GDK_WINDOW_TEMP) continue;
+    if (!wi->transient_for && wi->type_hint != GDK_WINDOW_TYPE_HINT_DIALOG) return s->data;
+    if (!any) any = s->data;
+  }
+  return any;
+}
+static void
+tell_window (void)
+{
+  static gchar *last; static gint lw, lh; GdkWindow *w = main_toplevel (); const gchar *title = ""; gint sw = 0, sh = 0;
+  if (w) {
+    title = ((GdkWindowImplSymbian *) GDK_WINDOW_OBJECT (w)->impl)->title;
+    if (!title || !*title) title = g_get_application_name () ? g_get_application_name () : "";
+    sw = gdk_screen_get_width (_gdk_screen); sh = gdk_screen_get_height (_gdk_screen);
+  }
+  if (last && !strcmp (last, title) && sw == lw && sh == lh) return;
+  if (!last && !w) return;
+  g_free (last); last = g_strdup (title); lw = sw; lh = sh;
+  phe_ws_window (title, sw, sh);
+}
+static void
+window_action (GdkDisplay *display, const PheWsEvent *e)
+{
+  if (e->code == PHE_ACT_PING) phe_ws_pong ();
+  else if (e->code == PHE_ACT_RESIZE) _gdk_symbian_screen_resized (_gdk_screen, e->w, e->h);
+  else if (e->code == PHE_ACT_CLOSE) {
+    GdkWindow *w = main_toplevel (); GdkEvent *ev;
+    if (!w) return;
+    ev = gdk_event_new (GDK_DELETE); ev->any.window = g_object_ref (w); ev->any.send_event = FALSE; queue_event (display, ev);
+  }
+}
 void
 _gdk_events_queue (GdkDisplay *display)
 {
   PheWsEvent e; gchar sink[64]; GdkDisplaySymbian *d = GDK_DISPLAY_SYMBIAN (display);
   (void) d;
   _gdk_symbian_focus_update ();
+  tell_window ();
   while (read (phe_ws_wake_fd (), sink, sizeof sink) > 0) ;
   while (phe_ws_poll (&e)) {
     if (e.type == PHE_EV_KEY) translate_key (display, &e);
     else if (e.type == PHE_EV_POINTER) translate_pointer (display, &e);
+    else if (e.type == PHE_EV_ACTION) window_action (display, &e);
   }
 }
 

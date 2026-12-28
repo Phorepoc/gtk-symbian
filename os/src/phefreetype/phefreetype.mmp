@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phefreetype.mmp -- OURS: FreeType 2.13.3 (FTL) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive libphefreetype.a
+// phefreetype.mmp -- FreeType 2.13.3 (FTL) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive libphefreetype.a
 // (recipes/build_freetype_x32.sh + package_x32.sh); exports = phefreetype.def (gen_defs.py).
 TARGET			phefreetype.dll
 TARGETTYPE		dll

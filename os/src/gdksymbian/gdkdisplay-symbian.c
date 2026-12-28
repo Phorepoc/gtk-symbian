@@ -163,11 +163,22 @@ gchar *gdk_screen_get_monitor_plug_name (GdkScreen *screen, gint monitor_num) { 
 void
 _gdk_symbian_screen_resized (GdkScreen *screen, int width, int height)
 {
-  GdkScreenSymbian *s = GDK_SCREEN_SYMBIAN (screen);
+  GdkScreenSymbian *s = GDK_SCREEN_SYMBIAN (screen); const int ow = s->width, oh = s->height; GList *l, *tops; GdkWindowObject *root = GDK_WINDOW_OBJECT (s->root);
+  if (width == ow && height == oh) return;
   s->width = width; s->height = height;
+  root->width = width; root->height = height; ((GdkWindowImplSymbian *) root->impl)->drawable.width = width; ((GdkWindowImplSymbian *) root->impl)->drawable.height = height;
   s->width_mm = (width * 254 + 5 * 96) / (10 * 96); s->height_mm = (height * 254 + 5 * 96) / (10 * 96);
   g_signal_emit_by_name (screen, "size-changed");
   g_signal_emit_by_name (screen, "monitors-changed");
+  tops = g_list_copy (_gdk_symbian_toplevel_stack ());        /* what a window manager does: windows that filled the display fill it again, a dialog keeps its place at the bottom or the centre */
+  for (l = tops; l; l = l->next) {
+    gint x, y, w, h;
+    if (GDK_WINDOW_DESTROYED (l->data)) continue;
+    gdk_window_get_origin (l->data, &x, &y); gdk_drawable_get_size (l->data, &w, &h);
+    if (w == ow && h == oh) gdk_window_move_resize (l->data, 0, 0, width, height);
+    else if (y + h > height) gdk_window_move (l->data, x, MAX (0, height - h));
+  }
+  g_list_free (tops);
 }
 
 /* there are no other clients to send a client message to: toplevels of this process are reached through the event queue */

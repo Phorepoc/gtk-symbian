@@ -74,6 +74,64 @@ _gdk_symbian_window_dirty (GdkWindow *win, GdkRectangle *r, gboolean add)
   *r = d->rect; d->dirty = FALSE; return TRUE;
 }
 
+/* ---- a dialog's frame: what a window manager adds to a dialog -- the title above it, and the screen behind it dimmed. The toolkit's look is not known here: the program (or its
+ * toolkit) hands in the function that paints the title bar with gdk_symbian_set_dialog_frame; without one a dialog stands as it is. The frame exists in the front bitmap only. ---- */
+static gint frame_height = 0;
+static GdkSymbianFrameDraw frame_draw = NULL;
+static struct { gchar *title; gint width; cairo_surface_t *surface; } frame_bar;     /* the last title bar painted */
+
+void gdk_symbian_set_dialog_frame (gint title_height, GdkSymbianFrameDraw draw) { frame_height = title_height; frame_draw = draw; }
+
+gboolean
+_gdk_symbian_has_frame (GdkWindow *window)
+{
+  GdkWindowImplSymbian *wi = WIMPL (window);
+  return frame_draw && wi->type_hint == GDK_WINDOW_TYPE_HINT_DIALOG && !wi->override_redirect && !wi->drawable.argb && GDK_WINDOW_OBJECT (window)->window_type == GDK_WINDOW_TOPLEVEL;
+}
+
+/* the dialog with its title bar */
+void
+_gdk_symbian_frame_rect (GdkWindow *window, GdkRectangle *r)
+{
+  GdkWindowImplSymbian *wi = WIMPL (window); gint t = wi->title && *wi->title ? MIN (frame_height, wi->drawable.abs_y) : 0;
+  r->x = wi->drawable.abs_x; r->y = wi->drawable.abs_y - t; r->width = wi->drawable.width; r->height = wi->drawable.height + t;
+}
+
+static void
+present_frame (GList *link, const GdkRectangle *area)
+{
+  GdkDisplaySymbian *d = GDK_DISPLAY_SYMBIAN (_gdk_display); GdkWindowImplSymbian *wi = WIMPL (link->data); GdkRectangle f, own = { wi->drawable.abs_x, wi->drawable.abs_y, wi->drawable.width, wi->drawable.height };
+  GdkRegion *vis = gdk_region_rectangle (area), *r; GdkRectangle *rects; gint n, k, x, y, bar; GList *m; const guchar *src = NULL; gint sstride = 0;
+  _gdk_symbian_frame_rect (link->data, &f); bar = own.y - f.y;
+  r = gdk_region_rectangle (&own); gdk_region_subtract (vis, r); gdk_region_destroy (r);
+  for (m = link->next; m; m = m->next) {                                       /* the opaque windows above the dialog */
+    GdkWindowImplSymbian *oi = WIMPL (m->data); GdkRectangle o = { oi->drawable.abs_x, oi->drawable.abs_y, oi->drawable.width, oi->drawable.height };
+    if (oi->drawable.argb || !oi->mapped) continue;
+    r = gdk_region_rectangle (&o); gdk_region_subtract (vis, r); gdk_region_destroy (r);
+  }
+  if (bar > 0) {
+    if (!frame_bar.surface || frame_bar.width != f.width || strcmp (frame_bar.title, wi->title)) {
+      cairo_t *cr;
+      if (frame_bar.surface) cairo_surface_destroy (frame_bar.surface);
+      g_free (frame_bar.title); frame_bar.title = g_strdup (wi->title); frame_bar.width = f.width;
+      frame_bar.surface = cairo_image_surface_create (CAIRO_FORMAT_RGB24, f.width, frame_height);
+      cr = cairo_create (frame_bar.surface); frame_draw (cr, f.width, frame_height, wi->title); cairo_destroy (cr); cairo_surface_flush (frame_bar.surface);
+    }
+    src = cairo_image_surface_get_data (frame_bar.surface); sstride = cairo_image_surface_get_stride (frame_bar.surface);
+  }
+  gdk_region_get_rectangles (vis, &rects, &n);
+  for (k = 0; k < n; k++)
+    for (y = rects[k].y; y < rects[k].y + rects[k].height; y++) {
+      guint32 *dp = (guint32 *) (d->front + (gsize) y * d->stride);
+      const gboolean in_bar = src && y >= f.y && y < own.y;
+      for (x = rects[k].x; x < rects[k].x + rects[k].width; x++)
+        if (in_bar && x >= f.x && x < f.x + f.width) dp[x] = *(const guint32 *) (src + (gsize) (y - f.y) * sstride + (gsize) (x - f.x) * 4) & 0x00ffffff;
+        else dp[x] = (((dp[x] & 0x00ff00ff) * 90 >> 8) & 0x00ff00ff) | (((dp[x] & 0x0000ff00) * 90 >> 8) & 0x0000ff00);     /* 35 % */
+    }
+  g_free (rects); gdk_region_destroy (vis);
+}
+static void present_all (void) { _gdk_symbian_present_screen (0, 0, gdk_screen_get_width (_gdk_screen), gdk_screen_get_height (_gdk_screen)); }
+
 /* A screen rectangle -> the screen. Opaque windows draw into the BACK buffer; the WSERV thread shows the FRONT bitmap. The rectangle is copied back -> front and the windows with per-pixel alpha
  * (their own ARGB surfaces, never part of the back buffer) are composited over it, bottom to top, only where no opaque window above them covers them. Nothing accumulates: the front is rebuilt
  * from the back buffer every time, so a translucent pixel is blended exactly once. */
@@ -90,6 +148,7 @@ _gdk_symbian_present_screen (gint x, gint y, gint w, gint h)
   for (row = y; row < y2; row++) memcpy (d->front + (gsize) row * d->stride + x * 4, d->pixels + (gsize) row * d->stride + x * 4, (x2 - x) * 4);
   for (l = toplevel_stack; l; l = l->next) {
     GdkWindowImplSymbian *wi = WIMPL (l->data); GdkRectangle a = { x, y, x2 - x, y2 - y }, b, i; GdkRegion *vis; GdkRectangle *rects; gint n, k; const guchar *src; gint sstride;
+    if (wi->mapped && _gdk_symbian_has_frame (l->data)) present_frame (l, &a);
     if (!wi->drawable.argb || !wi->mapped || !wi->drawable.surface) continue;
     b.x = wi->drawable.abs_x; b.y = wi->drawable.abs_y; b.width = wi->drawable.width; b.height = wi->drawable.height;
     if (!gdk_rectangle_intersect (&a, &b, &i)) continue;
@@ -224,7 +283,10 @@ static gboolean
 expose_idle (gpointer data)
 {
   GdkWindow *w = data;
-  if (!GDK_WINDOW_DESTROYED (w) && WIMPL (w)->mapped) gdk_window_invalidate_rect (w, NULL, TRUE);
+  if (!GDK_WINDOW_DESTROYED (w) && WIMPL (w)->mapped) {
+    gdk_window_invalidate_rect (w, NULL, TRUE);
+    if (_gdk_symbian_has_frame (w)) { gdk_window_process_updates (w, TRUE); present_all (); }      /* the dialog with its content, its title and the dimmed screen at once */
+  }
   g_object_unref (w);
   return FALSE;
 }
@@ -285,7 +347,7 @@ impl_show (GdkWindow *window, gboolean already_mapped)
   else if (GDK_WINDOW_OBJECT (window)->window_type == GDK_WINDOW_TOPLEVEL && impl->type_hint == GDK_WINDOW_TYPE_HINT_DIALOG) {
     /* a dialog of a phone is as wide as the screen and centred on it vertically (what the toolkit's own layout expects of the window manager) */
     gint sw = gdk_screen_get_width (_gdk_screen), sh = gdk_screen_get_height (_gdk_screen), h = impl->drawable.height;
-    impl_move_resize (window, TRUE, 0, MAX (0, (sh - h) / 2), sw, h);
+    impl_move_resize (window, TRUE, 0, MAX (0, _gdk_symbian_has_frame (window) ? sh - h : (sh - h) / 2), sw, h);        /* (with a frame: at the bottom, as Hildon's window manager has it) */
   }
   impl->mapped = TRUE;
   if (GDK_WINDOW_OBJECT (window)->window_type != GDK_WINDOW_CHILD) _gdk_symbian_stack_raise (window);
@@ -298,7 +360,10 @@ impl_hide (GdkWindow *window)
 {
   GdkWindowImplSymbian *impl = WIMPL (window); gint x = impl->drawable.abs_x, y = impl->drawable.abs_y, w = impl->drawable.width, h = impl->drawable.height;
   impl->mapped = FALSE; queue_map_event (window, FALSE);
-  if (g_list_find (toplevel_stack, window)) { toplevel_stack = g_list_remove (toplevel_stack, window); repaint_area (x, y, w, h, window); }
+  if (g_list_find (toplevel_stack, window)) {
+    toplevel_stack = g_list_remove (toplevel_stack, window); repaint_area (x, y, w, h, window);
+    if (_gdk_symbian_has_frame (window)) present_all ();                 /* its title and the dimming go with it */
+  }
 }
 static void impl_withdraw (GdkWindow *window) { impl_hide (window); }
 
@@ -341,6 +406,7 @@ impl_move_resize (GdkWindow *window, gboolean with_move, gint x, gint y, gint wi
   GdkWindowObject *private = GDK_WINDOW_OBJECT (window); GdkWindowImplSymbian *impl = WIMPL (window);
   gint ox = impl->drawable.abs_x, oy = impl->drawable.abs_y, ow = impl->drawable.width, oh = impl->drawable.height;
   gboolean toplevel = private->parent == NULL || GDK_WINDOW_TYPE (private->parent) == GDK_WINDOW_ROOT;
+  if (impl->mapped && toplevel && height > 0 && _gdk_symbian_has_frame (window)) { with_move = TRUE; x = ox; y = MAX (0, gdk_screen_get_height (_gdk_screen) - height); }      /* a dialog that grows stays at the bottom */
   if (with_move) {
     private->x = x; private->y = y;
     if (toplevel) { impl->drawable.abs_x = x; impl->drawable.abs_y = y; }
@@ -360,8 +426,14 @@ impl_move_resize (GdkWindow *window, gboolean with_move, gint x, gint y, gint wi
       cairo_surface_destroy (impl->drawable.surface); impl->drawable.surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, w, h);
     }
   }
-  if (impl->mapped && toplevel && (ox != impl->drawable.abs_x || oy != impl->drawable.abs_y || ow != impl->drawable.width || oh != impl->drawable.height))
-    repaint_area (ox, oy, ow, oh, window);       /* what the old rectangle covered; the core exposes the new/enlarged area of this window */
+  if (impl->mapped && toplevel) {                /* what the window no longer covers; the core exposes the new / enlarged area of this window */
+    const gint nw = impl->drawable.width, nh = impl->drawable.height;
+    if (ox != impl->drawable.abs_x || oy != impl->drawable.abs_y || impl->drawable.argb) repaint_area (ox, oy, ow, oh, window);
+    else {                                       /* only another size: what stays covered keeps its pixels (toolkits do not draw it again) */
+      if (nw < ow) repaint_area (ox + nw, oy, ow - nw, oh, window);
+      if (nh < oh) repaint_area (ox, oy + nh, MIN (ow, nw), oh - nh, window);
+    }
+  }
   if (impl->mapped && impl->drawable.argb) _gdk_symbian_present_screen (impl->drawable.abs_x, impl->drawable.abs_y, impl->drawable.width, impl->drawable.height);   /* an ARGB window keeps its pixels: show it where it is now */
   if (with_move || !(width < 0 && height < 0)) {
     GdkEvent *ev = gdk_event_new (GDK_CONFIGURE);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright The Phorepoc Authors
 # SPDX-License-Identifier: BSD-2-Clause
-# build_fontconfig_x32.sh -- IN phorepoc-x86 (volume at /wk, repo :ro at /repo, this repo at /h): expat 2.5.0 (MIT) and fontconfig 2.14.2 (MIT) for x32 over Open C, each from its own pinned
+# build_fontconfig_x32.sh -- in the build container: expat 2.5.0 (MIT) and fontconfig 2.14.2 (MIT) for x32 over Open C, each from its own pinned
 # tarball. Pango's PangoFT2/pangocairo-fc backends are written against fontconfig, so the real fontconfig is built (not a stand-in); the "fixed ROM font map" is a fonts.conf
 # that lists only the ROM font directory (os/src/pheglibtest/data/fonts.conf, FONTCONFIG_FILE at run time). Method as pixman/cairo: native configure -> config.h filtered by gen_config.py
 # -> pp-gcc objects. Out: /wk/out/libpheexpat.a, /wk/out/libphefc.a
@@ -35,7 +35,7 @@ FREETYPE_CFLAGS="-I/wk/freetype-2.13.3/include" FREETYPE_LIBS="-L/wk/ft-nat -lfr
 (cd /wk/fc-nat; make -k -j${JOBS:-8} -C fc-case; make -k -j${JOBS:-8} -C fc-lang; make -k -j${JOBS:-8} -C src) > /wk/fc-nat/nat-make.log 2>&1 || true   # native build: generates fcalias.h, fcftalias.h, the case/lang tables
 cd /wk; cp -a fc-nat fc-x32; grep -rIl '/wk/fc-nat' fc-x32 --include=Makefile --include=libtool --include=config.status 2>/dev/null | xargs -r sed -i 's|/wk/fc-nat|/wk/fc-x32|g'
 cd fc-x32
-python3 /h/recipes/gen_config.py config.h - /wk/libc_syms.txt "${STDAPIS:-/repo/.epoc32/include/stdapis}" /wk/fc-cfg | cut -c1-240
+python3 /h/recipes/gen_config.py config.h - /wk/libc_syms.txt "${STDAPIS:?}" /wk/fc-cfg | cut -c1-240
 cp /wk/fc-cfg/config.h config.h
 touch config.status; find . -name Makefile -exec touch {} +; sleep 1; touch config.h stamp-h1
 find src \( -name '*.o' -o -name '*.lo' -o -name '*.la' -o -name .libs \) -prune -exec rm -rf {} + 2>/dev/null

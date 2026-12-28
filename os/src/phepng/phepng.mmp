@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phepng.mmp -- OURS: libpng 1.6.43 + zlib 1.3.1 (libpng / zlib licences) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive (recipes/*.sh + package_x32.sh); exports = phepng.def (gen_defs.py).
+// phepng.mmp -- libpng 1.6.43 + zlib 1.3.1 (libpng / zlib licences) as its own replaceable DLL, app-private under a new name. Code = prebuilt archive (recipes/*.sh + package_x32.sh); exports = phepng.def (gen_defs.py).
 TARGET			phepng.dll
 TARGETTYPE		dll
 UID				0x1000008d 0xE701577C

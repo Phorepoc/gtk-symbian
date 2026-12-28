@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //
 // phegdkwin.cpp -- the gdk-symbian demo application: a real GdkWindow (phegdk.dll = GDK 2.24.33 core + the Symbian backend) showing Pango text, a gdk-pixbuf PNG, GDK raster
-// operations and live key / tap events. All of the work is in phegdkwin_demo.c, built from the public GDK API (hildon-port.md 7.15).
+// operations and live key / tap events. All of the work is in phegdkwin_demo.c, built from the public GDK API.
 #include <e32std.h>
 #include <e32base.h>
 #include <e32debug.h>

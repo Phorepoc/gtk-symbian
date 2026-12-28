@@ -1,7 +1,7 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: BSD-2-Clause
 //
-// phegtkwin.mmp -- OURS: the gdk-symbian demo application: a real GdkWindow of phegdk.dll. C code (phegtkwin_demo.c, public GDK API only) = prebuilt archive libphegtkwin.a (package_x32.sh).
+// phegtkwin.mmp -- the gdk-symbian demo application: a real GdkWindow of phegdk.dll. C code (phegtkwin_demo.c, public GDK API only) = prebuilt archive libphegtkwin.a (package_x32.sh).
 TARGET			phegtkwin.exe
 TARGETTYPE		exe
 UID				0x1000007a 0xE7015784
